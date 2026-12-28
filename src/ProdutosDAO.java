@@ -8,35 +8,41 @@
  * @author Adm
  */
 
-import java.sql.PreparedStatement;
 import java.sql.Connection;
-import javax.swing.JOptionPane;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 
-
 public class ProdutosDAO {
-    
-    Connection conn;
-    PreparedStatement prep;
-    ResultSet resultset;
-    ArrayList<ProdutosDTO> listagem = new ArrayList<>();
-    
-    public void cadastrarProduto (ProdutosDTO produto){
-        
-        
-        //conn = new conectaDAO().connectDB();
-        
-        
+
+    public boolean cadastrarProduto(ProdutosDTO produto) throws SQLException {
+        String sql = "INSERT INTO produtos (nome, valor, status) VALUES (?, ?, ?)";
+        try (Connection connection = new conectaDAO().connectDB();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, produto.getNome());
+            statement.setInt(2, produto.getValor());
+            statement.setString(3, produto.getStatus());
+            return statement.executeUpdate() == 1;
+        }
     }
-    
-    public ArrayList<ProdutosDTO> listarProdutos(){
-        
-        return listagem;
+
+    public ArrayList<ProdutosDTO> listarProdutos() throws SQLException {
+        String sql = "SELECT id, nome, valor, status FROM produtos ORDER BY id";
+        ArrayList<ProdutosDTO> produtos = new ArrayList<>();
+        try (Connection connection = new conectaDAO().connectDB();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultset = statement.executeQuery()) {
+            while (resultset.next()) {
+                ProdutosDTO produto = new ProdutosDTO();
+                produto.setId(resultset.getInt("id"));
+                produto.setNome(resultset.getString("nome"));
+                produto.setValor(resultset.getInt("valor"));
+                produto.setStatus(resultset.getString("status"));
+                produtos.add(produto);
+            }
+        }
+        return produtos;
     }
-    
-    
-    
-        
 }
 
