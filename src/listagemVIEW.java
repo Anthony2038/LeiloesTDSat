@@ -218,7 +218,11 @@ public class listagemVIEW extends javax.swing.JFrame {
                     listagem.get(i).getStatus()
                 });
             }
-        } catch (Exception e) {
+        } catch (java.sql.SQLException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Não foi possível carregar os produtos do banco de dados.\n"
+                            + erro.getMessage(),
+                    "Falha na listagem", javax.swing.JOptionPane.ERROR_MESSAGE);
         }
     
     }
