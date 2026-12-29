@@ -136,17 +136,49 @@ public class listagemVIEW extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnVenderActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVenderActionPerformed
-        String id = id_produto_venda.getText();
-        
-        ProdutosDAO produtosdao = new ProdutosDAO();
-        
-        //produtosdao.venderProduto(Integer.parseInt(id));
-        listarProdutos();
+        String idInformado = id_produto_venda.getText().trim();
+        if (idInformado.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Informe o ID do produto que deseja vender.",
+                    "ID obrigatório", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int id;
+        try {
+            id = Integer.parseInt(idInformado);
+        } catch (NumberFormatException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "O ID do produto deve ser um número inteiro.",
+                    "ID inválido", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        try {
+            if (new ProdutosDAO().venderProduto(id)) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Produto marcado como vendido.",
+                        "Venda registrada", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                id_produto_venda.setText("");
+                listarProdutos();
+            } else {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Produto não encontrado ou já vendido.",
+                        "Venda não realizada", javax.swing.JOptionPane.WARNING_MESSAGE);
+            }
+        } catch (IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, erro.getMessage(),
+                    "ID inválido", javax.swing.JOptionPane.WARNING_MESSAGE);
+        } catch (java.sql.SQLException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Não foi possível registrar a venda no banco de dados.\n"
+                            + erro.getMessage(),
+                    "Falha na venda", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
     }//GEN-LAST:event_btnVenderActionPerformed
 
     private void btnVendasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVendasActionPerformed
-        //vendasVIEW vendas = new vendasVIEW(); 
-        //vendas.setVisible(true);
+        new vendasVIEW().setVisible(true);
     }//GEN-LAST:event_btnVendasActionPerformed
 
     private void btnVoltarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVoltarActionPerformed

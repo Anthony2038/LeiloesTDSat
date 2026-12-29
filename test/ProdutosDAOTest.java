@@ -31,6 +31,27 @@ public final class ProdutosDAOTest {
                     .equals(driver.sql), "A inserção deve usar parâmetros SQL.");
             verificar(driver.parametros.equals(List.of("Console de teste", 1250, "A Venda")),
                     "Os dados do produto devem ser enviados na ordem correta.");
+
+            driver.parametros.clear();
+            verificar(new ProdutosDAO().venderProduto(2),
+                    "Uma alteração bem-sucedida deve confirmar a venda.");
+            verificar("UPDATE produtos SET status = ? "
+                    .concat("WHERE id = ? AND (status IS NULL OR status <> ?)")
+                    .equals(driver.sql), "A venda deve atualizar somente produto ainda não vendido.");
+            verificar(driver.parametros.equals(List.of("Vendido", 2, "Vendido")),
+                    "A venda deve atualizar o status do ID informado.");
+            try {
+                new ProdutosDAO().venderProduto(0);
+                throw new AssertionError("IDs inválidos devem ser rejeitados.");
+            } catch (IllegalArgumentException esperado) {
+                verificar(esperado.getMessage().contains("ID"),
+                        "O erro de validação deve explicar o ID inválido.");
+            }
+            driver.updateCount = 0;
+            verificar(!new ProdutosDAO().venderProduto(2),
+                    "Uma linha não alterada não deve ser informada como venda concluída.");
+            driver.updateCount = 1;
+
             List<ProdutosDTO> produtos = new ProdutosDAO().listarProdutos();
             verificar(produtos.size() == 2,
                     "A consulta deve retornar todos os produtos disponíveis.");
@@ -41,6 +62,14 @@ public final class ProdutosDAOTest {
                     "Os dados consultados devem preencher os DTOs.");
             verificar(driver.sql.contains("SELECT id, nome, valor, status FROM produtos"),
                     "A consulta deve ler as quatro colunas de produto.");
+            driver.parametros.clear();
+            List<ProdutosDTO> vendidos = new ProdutosDAO().listarProdutosVendidos();
+            verificar(vendidos.size() == 1 && vendidos.get(0).getId() == 2
+                            && "Vendido".equals(vendidos.get(0).getStatus()),
+                    "A consulta de vendas deve retornar apenas produtos vendidos.");
+            verificar(driver.sql.contains("WHERE status = ?")
+                            && driver.parametros.equals(List.of("Vendido")),
+                    "A listagem de vendas deve filtrar pelo status vendido.");
             driver.falharNaInsercao = true;
             try {
                 new ProdutosDAO().cadastrarProduto(produto);
@@ -49,7 +78,7 @@ public final class ProdutosDAOTest {
                 verificar("Falha simulada no banco.".equals(esperado.getMessage()),
                         "O erro JDBC original deve ser preservado.");
             }
-            System.out.println("Testes do DAO (cadastro, listagem e falha JDBC): aprovados.");
+            System.out.println("Testes do DAO (cadastro, venda, listagens e falha JDBC): aprovados.");
         } finally {
             DriverManager.deregisterDriver(driver);
         }
@@ -69,6 +98,7 @@ public final class ProdutosDAOTest {
         private String sql;
         private final List<Object> parametros = new ArrayList<>();
         private boolean falharNaInsercao;
+        private int updateCount = 1;
 
         @Override
         public Connection connect(String url, Properties info) {
@@ -92,13 +122,15 @@ public final class ProdutosDAOTest {
                             if (falharNaInsercao) {
                                 throw new SQLException("Falha simulada no banco.");
                             }
-                            return 1;
+                            return updateCount;
                         }
                         if ("executeQuery".equals(operation.getName())) {
-                            Object[][] rows = {
-                                {1, "Console A", 100, "A Venda"},
-                                {2, "Console B", 200, "Vendido"}
-                            };
+                            Object[][] rows = sql.contains("WHERE status = ?")
+                                    ? new Object[][]{{2, "Console B", 200, "Vendido"}}
+                                    : new Object[][]{
+                                        {1, "Console A", 100, "A Venda"},
+                                        {2, "Console B", 200, "Vendido"}
+                                    };
                             int[] cursor = {-1};
                             return proxy(ResultSet.class, (resultset, action, parameters) -> {
                                 if ("next".equals(action.getName())) {
