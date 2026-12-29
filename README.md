@@ -11,6 +11,9 @@ registros persistidos no banco e exibe ID, nome, valor e status.
   inicial **A Venda**.
 - A interface confirma o cadastro ou informa erros de validação e conexão.
 - **Consultar Produtos** abre a listagem de produtos consultados no banco.
+- Na listagem, informe o ID e use **Vender** para atualizar o status para
+  **Vendido**; produtos já vendidos ou IDs inexistentes são informados.
+- **Consultar Vendas** abre a tela de produtos vendidos, filtrados no banco.
 
 ## Tecnologias
 
@@ -32,5 +35,5 @@ No Apache NetBeans, escolha **File > Open Project** e selecione a pasta
 
 Os testes do DAO podem ser executados compilando `src` e `test` com Java 18 ou
 mais recente e executando a classe `ProdutosDAOTest`. O teste usa um driver JDBC
-simulado para verificar a instrução de inserção e o mapeamento da consulta sem
+simulado para verificar cadastro, venda, listagens e propagação de falhas sem
 precisar de um servidor MySQL.
