@@ -27,6 +27,22 @@ public class ProdutosDAO {
         }
     }
 
+    public boolean venderProduto(int id) throws SQLException {
+        if (id <= 0) {
+            throw new IllegalArgumentException("Informe um ID de produto válido.");
+        }
+
+        String sql = "UPDATE produtos SET status = ? "
+                + "WHERE id = ? AND (status IS NULL OR status <> ?)";
+        try (Connection connection = new conectaDAO().connectDB();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, "Vendido");
+            statement.setInt(2, id);
+            statement.setString(3, "Vendido");
+            return statement.executeUpdate() == 1;
+        }
+    }
+
     public ArrayList<ProdutosDTO> listarProdutos() throws SQLException {
         String sql = "SELECT id, nome, valor, status FROM produtos ORDER BY id";
         ArrayList<ProdutosDTO> produtos = new ArrayList<>();

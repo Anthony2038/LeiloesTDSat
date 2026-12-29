@@ -31,6 +31,27 @@ public final class ProdutosDAOTest {
                     .equals(driver.sql), "A inserção deve usar parâmetros SQL.");
             verificar(driver.parametros.equals(List.of("Console de teste", 1250, "A Venda")),
                     "Os dados do produto devem ser enviados na ordem correta.");
+
+            driver.parametros.clear();
+            verificar(new ProdutosDAO().venderProduto(2),
+                    "Uma alteração bem-sucedida deve confirmar a venda.");
+            verificar("UPDATE produtos SET status = ? "
+                    .concat("WHERE id = ? AND (status IS NULL OR status <> ?)")
+                    .equals(driver.sql), "A venda deve atualizar somente produto ainda não vendido.");
+            verificar(driver.parametros.equals(List.of("Vendido", 2, "Vendido")),
+                    "A venda deve atualizar o status do ID informado.");
+            try {
+                new ProdutosDAO().venderProduto(0);
+                throw new AssertionError("IDs inválidos devem ser rejeitados.");
+            } catch (IllegalArgumentException esperado) {
+                verificar(esperado.getMessage().contains("ID"),
+                        "O erro de validação deve explicar o ID inválido.");
+            }
+            driver.updateCount = 0;
+            verificar(!new ProdutosDAO().venderProduto(2),
+                    "Uma linha não alterada não deve ser informada como venda concluída.");
+            driver.updateCount = 1;
+
             List<ProdutosDTO> produtos = new ProdutosDAO().listarProdutos();
             verificar(produtos.size() == 2,
                     "A consulta deve retornar todos os produtos disponíveis.");
@@ -49,7 +70,7 @@ public final class ProdutosDAOTest {
                 verificar("Falha simulada no banco.".equals(esperado.getMessage()),
                         "O erro JDBC original deve ser preservado.");
             }
-            System.out.println("Testes do DAO (cadastro, listagem e falha JDBC): aprovados.");
+            System.out.println("Testes do DAO (cadastro, venda, listagem e falha JDBC): aprovados.");
         } finally {
             DriverManager.deregisterDriver(driver);
         }
@@ -69,6 +90,7 @@ public final class ProdutosDAOTest {
         private String sql;
         private final List<Object> parametros = new ArrayList<>();
         private boolean falharNaInsercao;
+        private int updateCount = 1;
 
         @Override
         public Connection connect(String url, Properties info) {
@@ -92,7 +114,7 @@ public final class ProdutosDAOTest {
                             if (falharNaInsercao) {
                                 throw new SQLException("Falha simulada no banco.");
                             }
-                            return 1;
+                            return updateCount;
                         }
                         if ("executeQuery".equals(operation.getName())) {
                             Object[][] rows = {
