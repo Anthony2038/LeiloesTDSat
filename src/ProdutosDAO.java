@@ -44,18 +44,32 @@ public class ProdutosDAO {
     }
 
     public ArrayList<ProdutosDTO> listarProdutos() throws SQLException {
-        String sql = "SELECT id, nome, valor, status FROM produtos ORDER BY id";
+        return consultarProdutos("SELECT id, nome, valor, status FROM produtos ORDER BY id", null);
+    }
+
+    public ArrayList<ProdutosDTO> listarProdutosVendidos() throws SQLException {
+        return consultarProdutos(
+                "SELECT id, nome, valor, status FROM produtos WHERE status = ? ORDER BY id",
+                "Vendido");
+    }
+
+    private ArrayList<ProdutosDTO> consultarProdutos(String sql, String status)
+            throws SQLException {
         ArrayList<ProdutosDTO> produtos = new ArrayList<>();
         try (Connection connection = new conectaDAO().connectDB();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet resultset = statement.executeQuery()) {
-            while (resultset.next()) {
-                ProdutosDTO produto = new ProdutosDTO();
-                produto.setId(resultset.getInt("id"));
-                produto.setNome(resultset.getString("nome"));
-                produto.setValor(resultset.getInt("valor"));
-                produto.setStatus(resultset.getString("status"));
-                produtos.add(produto);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            if (status != null) {
+                statement.setString(1, status);
+            }
+            try (ResultSet resultset = statement.executeQuery()) {
+                while (resultset.next()) {
+                    ProdutosDTO produto = new ProdutosDTO();
+                    produto.setId(resultset.getInt("id"));
+                    produto.setNome(resultset.getString("nome"));
+                    produto.setValor(resultset.getInt("valor"));
+                    produto.setStatus(resultset.getString("status"));
+                    produtos.add(produto);
+                }
             }
         }
         return produtos;

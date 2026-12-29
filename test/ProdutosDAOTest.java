@@ -62,6 +62,14 @@ public final class ProdutosDAOTest {
                     "Os dados consultados devem preencher os DTOs.");
             verificar(driver.sql.contains("SELECT id, nome, valor, status FROM produtos"),
                     "A consulta deve ler as quatro colunas de produto.");
+            driver.parametros.clear();
+            List<ProdutosDTO> vendidos = new ProdutosDAO().listarProdutosVendidos();
+            verificar(vendidos.size() == 1 && vendidos.get(0).getId() == 2
+                            && "Vendido".equals(vendidos.get(0).getStatus()),
+                    "A consulta de vendas deve retornar apenas produtos vendidos.");
+            verificar(driver.sql.contains("WHERE status = ?")
+                            && driver.parametros.equals(List.of("Vendido")),
+                    "A listagem de vendas deve filtrar pelo status vendido.");
             driver.falharNaInsercao = true;
             try {
                 new ProdutosDAO().cadastrarProduto(produto);
@@ -70,7 +78,7 @@ public final class ProdutosDAOTest {
                 verificar("Falha simulada no banco.".equals(esperado.getMessage()),
                         "O erro JDBC original deve ser preservado.");
             }
-            System.out.println("Testes do DAO (cadastro, venda, listagem e falha JDBC): aprovados.");
+            System.out.println("Testes do DAO (cadastro, venda, listagens e falha JDBC): aprovados.");
         } finally {
             DriverManager.deregisterDriver(driver);
         }
@@ -117,10 +125,12 @@ public final class ProdutosDAOTest {
                             return updateCount;
                         }
                         if ("executeQuery".equals(operation.getName())) {
-                            Object[][] rows = {
-                                {1, "Console A", 100, "A Venda"},
-                                {2, "Console B", 200, "Vendido"}
-                            };
+                            Object[][] rows = sql.contains("WHERE status = ?")
+                                    ? new Object[][]{{2, "Console B", 200, "Vendido"}}
+                                    : new Object[][]{
+                                        {1, "Console A", 100, "A Venda"},
+                                        {2, "Console B", 200, "Vendido"}
+                                    };
                             int[] cursor = {-1};
                             return proxy(ResultSet.class, (resultset, action, parameters) -> {
                                 if ("next".equals(action.getName())) {
